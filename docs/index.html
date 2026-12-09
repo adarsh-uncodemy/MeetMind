@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MeetMind – Project Documentation</title>
+  <style>
+    :root { --navy: #0f172a; --teal: #0d9488; --bg: #f8fafc; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--navy); line-height: 1.6; }
+    header { background: var(--navy); color: #fff; padding: 1.5rem 2rem; position: sticky; top: 0; z-index: 10; }
+    header h1 { margin: 0; font-size: 1.5rem; }
+    header p { margin: 0.25rem 0 0; opacity: 0.7; font-size: 0.9rem; }
+    nav { background: #1e293b; padding: 0.75rem 2rem; display: flex; gap: 1.25rem; flex-wrap: wrap; }
+    nav a { color: #94a3b8; text-decoration: none; font-size: 0.9rem; }
+    nav a:hover { color: #fff; }
+    main { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    h2 { margin-top: 2.5rem; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.4rem; }
+    h3 { margin-top: 1.5rem; }
+    code, pre { background: #e2e8f0; border-radius: 4px; font-size: 0.875rem; }
+    pre { padding: 1rem; overflow-x: auto; }
+    code { padding: 0.15rem 0.4rem; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; margin: 1rem 0; }
+    .badge { display: inline-block; background: #ccfbf1; color: #0f766e; font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.5rem; border-radius: 999px; }
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.6rem 0.75rem; text-align: left; }
+    th { background: #f1f5f9; }
+    .warn { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+    footer { text-align: center; padding: 2rem; color: #64748b; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MeetMind</h1>
+    <p>AI Meeting Assistant · MERN adaptation · Documentation</p>
+  </header>
+  <nav>
+    <a href="#overview">Overview</a>
+    <a href="#stack">Stack</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#setup">Setup</a>
+    <a href="#api">API</a>
+    <a href="#demo">Demo mode</a>
+    <a href="#limitations">Limitations</a>
+  </nav>
+  <main>
+    <section id="overview">
+      <h2>1. Overview</h2>
+      <p><strong>MeetMind</strong> converts meeting audio into searchable structured records: transcript, summary, decisions, risks, and action items that require human confirmation when confidence is low.</p>
+      <div class="card">
+        <span class="badge">Primary journey</span>
+        <p style="margin:0.5rem 0 0">Create meeting → Upload audio → Review transcript → Confirm AI summary &amp; action items → Track follow-ups.</p>
+      </div>
+    </section>
+
+    <section id="stack">
+      <h2>2. Technology stack (MERN)</h2>
+      <table>
+        <tr><th>Layer</th><th>Choice</th><th>Why</th></tr>
+        <tr><td>Frontend</td><td>React + TypeScript + Vite + Tailwind</td><td>Component model, type safety, fast HMR</td></tr>
+        <tr><td>Backend</td><td>Node.js + Express</td><td>Same language as frontend, large ecosystem</td></tr>
+        <tr><td>Database</td><td>MongoDB + Mongoose</td><td>Flexible documents for transcripts / nested action items</td></tr>
+        <tr><td>Auth</td><td>JWT + bcrypt</td><td>Stateless, simple for SPA</td></tr>
+        <tr><td>AI</td><td>Provider adapters (mock default)</td><td>Replaceable without rewriting business logic</td></tr>
+      </table>
+    </section>
+
+    <section id="architecture">
+      <h2>3. Architecture</h2>
+      <pre>
+Browser (React)
+    │  HTTPS / proxy /api
+    ▼
+Express API  ──►  Auth (JWT) + Workspace checks
+    │
+    ├── Meeting CRUD + upload (Multer)
+    │
+    └── Processing pipeline (async)
+            ├── Speech provider (mock / real)
+            └── LLM provider (mock / real)
+    │
+    ▼
+MongoDB (in-memory in DEMO_MODE)
+      </pre>
+      <p>Long-running work is currently fire-and-forget via <code>setImmediate</code>. Production should use a real job queue (Bull + Redis, etc.).</p>
+    </section>
+
+    <section id="setup">
+      <h2>4. Setup commands</h2>
+      <h3>Backend</h3>
+      <pre>
+cd backend
+cp .env.example .env
+npm install
+npm run dev
+# → http://localhost:5000
+      </pre>
+      <h3>Frontend</h3>
+      <pre>
+cd frontend
+npm install
+npm run dev
+# → http://localhost:5173  (proxies /api → :5000)
+      </pre>
+      <p>Register a user in the UI, create a meeting, upload any audio file to exercise the full mock pipeline.</p>
+    </section>
+
+    <section id="api">
+      <h2>5. Main API endpoints</h2>
+      <table>
+        <tr><th>Method</th><th>Path</th><th>Purpose</th></tr>
+        <tr><td>POST</td><td>/api/auth/register</td><td>Create account + personal workspace</td></tr>
+        <tr><td>POST</td><td>/api/auth/login</td><td>JWT login</td></tr>
+        <tr><td>GET</td><td>/api/auth/me</td><td>Current user</td></tr>
+        <tr><td>POST</td><td>/api/meetings</td><td>Create meeting</td></tr>
+        <tr><td>GET</td><td>/api/meetings?workspaceId=</td><td>List meetings</td></tr>
+        <tr><td>GET</td><td>/api/meetings/:id</td><td>Meeting detail (transcript, summary, actions)</td></tr>
+        <tr><td>POST</td><td>/api/meetings/:id/audio</td><td>Upload audio → enqueue processing</td></tr>
+        <tr><td>PATCH</td><td>/api/meetings/:id/action-items/:itemId</td><td>Update / confirm action item</td></tr>
+        <tr><td>GET</td><td>/api/health</td><td>Health + demoMode flag</td></tr>
+      </table>
+    </section>
+
+    <section id="demo">
+      <h2>6. Demo mode</h2>
+      <p>When <code>DEMO_MODE=true</code> (default):</p>
+      <ul>
+        <li>MongoDB runs in-memory via <code>mongodb-memory-server</code> (no external DB required).</li>
+        <li>Speech provider returns a fixed realistic multi-speaker transcript.</li>
+        <li>LLM provider returns structured summary + action items with <code>needs_review: true</code> where appropriate.</li>
+      </ul>
+      <div class="warn">
+        <strong>Important:</strong> The app never invents confirmed owners or absolute due dates. Ambiguous AI output is flagged for human review.
+      </div>
+    </section>
+
+    <section id="limitations">
+      <h2>7. Known limitations &amp; next steps</h2>
+      <ul>
+        <li>Reminders / email delivery not fully scheduled yet.</li>
+        <li>Real speech &amp; LLM providers need API keys + adapter implementation.</li>
+        <li>In-memory database is ephemeral (lost on process exit).</li>
+        <li>Expand this HTML guide with Mermaid diagrams, ER diagram, full glossary and code walkthroughs as specified in the original master prompt.</li>
+      </ul>
+    </section>
+  </main>
+  <footer>
+    MeetMind MERN adaptation · Version 1.0 · Demo data is fictional
+  </footer>
+</body>
+</html>
